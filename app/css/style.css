@@ -273,6 +273,10 @@ a { color: var(--brand); }
   transition: transform .12s, box-shadow .12s;
 }
 .lot-list > .lot { margin-bottom: 0; }
+/* 手機上卡片之間要有明確的間距與邊線（深色模式陰影看不見，改用細邊框） */
+.lot-list { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 900px) { .lot-list { display: grid; } }
+.lot { border: 1px solid var(--line); }
 @media (min-width: 900px) { .lot-list { margin-bottom: 10px; } }
 
 .lot:active { transform: scale(.995); }
@@ -679,3 +683,43 @@ input:checked + .track::after { transform: translateX(19px); }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* ---------- 詳情頁底部固定列：修改資訊 + 開始停車 ---------- */
+.cta-bar {
+  position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 15; display: flex; gap: 10px;
+  margin: 4px calc(var(--gutter) * -1) 0; padding: 14px var(--gutter) 12px;
+  background: linear-gradient(to top, var(--bg) 72%, transparent);
+}
+.cta-bar .btn { min-height: 50px; font-size: 1rem; }
+.cta-bar .grow { flex: 1; }
+.cta-bar .grow2 { flex: 2; }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .grow { flex: 1; }
+
+/* ---------- 計時中浮動提示列 ---------- */
+.active-bar {
+  position: fixed; z-index: 35; left: 12px; right: 12px; margin: 0 auto; max-width: 636px;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 10px);
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: none; border-radius: 16px; cursor: pointer; text-align: left; font: inherit;
+  background: var(--brand); color: var(--brand-ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+}
+.active-bar[hidden] { display: none !important; }
+.ab-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ff7a59; animation: abpulse 1.6s infinite; }
+@keyframes abpulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 122, 89, .7); }
+  70% { box-shadow: 0 0 0 10px rgba(255, 122, 89, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 122, 89, 0); }
+}
+.ab-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ab-k { font-size: .75rem; opacity: .85; font-weight: 600; }
+.ab-name { font-size: .9375rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-nums { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.ab-time { font-size: 1rem; font-weight: 700; }
+.ab-fee { font-size: .8125rem; opacity: .92; }
+.active-bar .ic { width: 18px; height: 18px; opacity: .85; flex: none; }
+body.has-bar main { padding-bottom: 84px; }
+@media (prefers-reduced-motion: reduce) { .ab-dot { animation: none; } }
