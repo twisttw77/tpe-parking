@@ -88,6 +88,9 @@
       <circle cx="12" cy="4.8" r="2.3"/>
       <path d="M9 20.5v-5.2H7.3l1.7-5a2 2 0 0 1 1.9-1.4h2.2a2 2 0 0 1 1.9 1.4l1.7 5H15v5.2z"/>
     </g>
+    <g id="i-chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 5l7 7-7 7"/>
+    </g>
     <g id="i-more" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>
     </g>
@@ -111,6 +114,14 @@
     </button>
   </div>
 </header>
+
+<!-- 計時中浮動提示列：在停車場／歷史頁也看得到目前的時間與費用，點一下回計時頁 -->
+<button class="active-bar" id="activeBar" type="button" hidden aria-label="前往計時頁">
+  <span class="ab-dot"></span>
+  <span class="ab-main"><span class="ab-k">計時中</span><span class="ab-name" id="abName"></span></span>
+  <span class="ab-nums"><span class="ab-time" id="abTime">00:00:00</span><span class="ab-fee" id="abFee">—</span></span>
+  <svg class="ic" viewBox="0 0 24 24"><use href="#i-chev"/></svg>
+</button>
 
 <main class="wrap">
 
@@ -138,9 +149,7 @@
       <button class="chip" data-filter="card" aria-pressed="false">信用卡優惠</button>
       <button class="chip" data-filter="toilet" aria-pressed="false">有廁所</button>
       <button class="chip" data-filter="open" aria-pressed="false">現在有營業</button>
-      <button class="chip" data-filter="cap" aria-pressed="false">有每日上限</button>
       <button class="chip" data-filter="sure" aria-pressed="false">費率明確</button>
-      <button class="chip" data-filter="mine" aria-pressed="false">我新增的</button>
     </div>
 
     <p class="result-count" id="count"></p>
