@@ -139,7 +139,14 @@
   // ============================================================
 
   /** 取得一個停車場「套用你的修改之後」的樣子 */
+  // 信用卡優惠預設：沒有登記過的停車場，一律視為「中信卡優惠 2 小時」，有不同再自行修改備註
+  const DEFAULT_CARD = '中信卡優惠2小時';
+  const DEFAULT_CARD_HOURS = 2;
+
   function applyOverride(lot) {
+    if (!lot.creditCard && !lot.cardHours && !lot.isCustom) {
+      lot = { ...lot, creditCard: DEFAULT_CARD, cardHours: DEFAULT_CARD_HOURS };
+    }
     const ov = ST.overrides.get(lot.id);
     if (!ov) return lot;
     const merged = { ...lot, ...ov, edited: true };
@@ -344,18 +351,12 @@
         ${row('汽車位', lot.totalCar ? `${lot.totalCar} 格` : null)}
         ${row('電話', lot.tel ? `<a href="tel:${esc(lot.tel)}">${esc(lot.tel)}</a>` : null)}
         ${row('停車場類型', esc(lot.category))}
-        ${row('信用卡優惠', lot.creditCard || lot.cardHours
-            ? `<span class="tag ok">${icon('card', 'ic ic-sm')}${
-                esc(lot.creditCard || '有優惠')}</span>${
-                lot.cardHours ? `<div class="hint" style="margin-top:4px">可折抵 ${
-                  FE.formatDuration(lot.cardHours * 60)}</div>` : ''}`
-            : blank)}
         ${row('附設廁所', lot.toilet
             ? `<span class="tag">${icon('toilet', 'ic ic-sm')}有</span>`
             : blank)}
         <p class="disclaimer" style="padding:0 0 12px">
-          ${icon('info', 'ic ic-sm')} 信用卡優惠和廁所是政府開放資料沒有提供的，
-          去過之後可以按下面的「編輯資料」自己補上，App 會永久記住。
+          ${icon('info', 'ic ic-sm')} 廁所是政府開放資料沒有提供的，
+          去過之後可以按下面的「修改資訊」自己補上，App 會永久記住。
         </p>
       </div>
 
@@ -369,9 +370,18 @@
             `<span class="tag ${conf.tone}">${conf.text}</span>`) : ''}
         ${f.why?.length ? row('注意', esc(f.why.join('、')), 'raw') : ''}
         ${f.raw ? row('官方費率原文', esc(f.raw), 'raw') : ''}
-        <div style="padding:12px 0">
-          <button class="btn block" data-act="editFare" data-id="${esc(id)}">
-            ${icon('edit', 'ic ic-sm')} 設定 / 修正費率
+        ${row('信用卡優惠', lot.creditCard || lot.cardHours
+            ? `<span class="tag ok">${icon('card', 'ic ic-sm')}${
+                esc(lot.creditCard || '有優惠')}</span>${
+                lot.cardHours ? `<div class="hint" style="margin-top:4px">可折抵 ${
+                  FE.formatDuration(lot.cardHours * 60)}，開始停車時自動帶入</div>` : ''}`
+            : blank)}
+        <div class="btn-row" style="padding:12px 0">
+          <button class="btn grow" data-act="editFare" data-id="${esc(id)}">
+            ${icon('edit', 'ic ic-sm')} 修正費率
+          </button>
+          <button class="btn grow" data-act="editCard" data-id="${esc(id)}">
+            ${icon('card', 'ic ic-sm')} ${lot.creditCard || lot.cardHours ? '修改信用卡優惠' : '補充信用卡優惠'}
           </button>
         </div>
       </div>
@@ -388,15 +398,16 @@
         <a class="btn grow" href="${mapUrl}" target="_blank" rel="noopener">
           ${icon('nav', 'ic ic-sm')} 導航
         </a>
-        <button class="btn grow" data-act="editLot" data-id="${esc(id)}">
-          ${icon('edit', 'ic ic-sm')} 編輯資料
-        </button>
         ${lot.edited ? `<button class="btn ghost grow" data-act="resetLot" data-id="${esc(id)}">還原官方資料</button>` : ''}
         ${lot.isCustom ? `<button class="btn danger grow" data-act="delLot" data-id="${esc(id)}">刪除這個停車場</button>` : ''}
       </div>
 
-      <button class="btn primary block" data-act="start" data-id="${esc(id)}"
-              style="margin-bottom:20px">開始停車</button>
+      <div class="cta-bar">
+        <button class="btn grow" data-act="editLot" data-id="${esc(id)}">
+          ${icon('edit', 'ic ic-sm')} 修改資訊
+        </button>
+        <button class="btn primary grow2" data-act="start" data-id="${esc(id)}">開始停車</button>
+      </div>
     `;
 
     $('#saveNote').onclick = () => {
@@ -656,6 +667,10 @@
 
     const doStart = () => {
       ST.active.start(lot);
+      // 有優惠的停車場：自動帶入折抵（沒刷該卡可在計時頁關閉）
+      if (Number(lot.cardHours) > 0) {
+        ST.active.update({ useCard: true, cardHours: Number(lot.cardHours) });
+      }
       renderTimer();
       go('timer');
       toast(`已開始計時：${lot.name}`);
@@ -1040,7 +1055,44 @@
     });
   }
 
-  /** 只編輯費率（詳情頁的「設定 / 修正費率」） */
+  /** 只編輯信用卡優惠（詳情頁的「修改信用卡優惠」） */
+  function openCardEditor(id) {
+    const lot = findLot(id);
+    if (!lot) return;
+    openModal('信用卡優惠', `
+      <div class="field">
+        <label for="cCard">優惠說明</label>
+        <input type="text" id="cCard" value="${esc(lot.creditCard)}" placeholder="例如：中信卡優惠2小時">
+        <p class="hint">預設是中信卡優惠 2 小時，有不同的話改在這裡。留空表示沒有優惠。</p>
+      </div>
+      <div class="field">
+        <label for="cHours">可以折抵幾小時</label>
+        <input type="number" id="cHours" step="0.5" min="0" max="24" inputmode="decimal"
+               value="${lot.cardHours ?? ''}" placeholder="例如：2">
+        <p class="hint">開始停車時會自動扣掉這段時間再計費。可以填 0.5 表示半小時。</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn grow" data-close>取消</button>
+        <button class="btn primary grow" id="okCard">儲存</button>
+      </div>
+    `, () => {
+      $('#okCard').onclick = () => {
+        const patch = {
+          creditCard: $('#cCard').value.trim() || null,
+          cardHours: $('#cHours').value === '' ? null : Math.max(0, Number($('#cHours').value)),
+        };
+        if (lot.isCustom) ST.custom.update(id, patch);
+        else ST.overrides.set(id, patch);
+        closeModal();
+        loadLots();
+        renderDetail(id);
+        renderLots();
+        toast('信用卡優惠已更新');
+      };
+    });
+  }
+
+  /** 只編輯費率（詳情頁的「修正費率」） */
   function openFareEditor(id) {
     const lot = findLot(id);
     if (!lot) return;
@@ -1250,6 +1302,24 @@
   // ============================================================
   // 分頁切換
   // ============================================================
+  /** 計時中浮動提示列：不在計時頁／詳情頁時顯示即時時間與費用 */
+  function tickBar() {
+    const bar = $('#activeBar');
+    if (!bar) return;
+    const s = ST.active.get();
+    const show = !!s && state.tab !== 'timer' && state.tab !== 'detail';
+    bar.hidden = !show;
+    document.body.classList.toggle('has-bar', show);
+    if (!show) return;
+    const lot = findLot(s.lotId) || {};
+    const now = Date.now();
+    const disc = s.useCard ? Math.max(0, Number(s.cardHours || 0)) * 60 : 0;
+    const r = FE.calcFee(lot.fare || { kind: 'unknown' }, s.startAt, now, { discountMinutes: disc });
+    $('#abName').textContent = s.lotName || lot.name || '';
+    $('#abTime').textContent = FE.formatClock(now - s.startAt);
+    $('#abFee').textContent = r.amount == null ? '費率未設定' : `$${r.amount}`;
+  }
+
   function go(tab) {
     state.tab = tab;
     $$('.page').forEach((p) => p.classList.remove('active'));
@@ -1267,6 +1337,7 @@
 
     if (tab === 'timer') renderTimer(); else clearInterval(tick);
     if (tab === 'history') renderHistory();
+    tickBar();
 
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -1317,6 +1388,8 @@
     // 分頁
     $$('.tabbar button').forEach((b) => (b.onclick = () => go(b.dataset.tab)));
     $('#btnBack').onclick = () => go('lots');
+    $('#activeBar').onclick = () => go('timer');
+    setInterval(tickBar, 1000);
     $('#btnAdd').onclick = () => openLotEditor(null);
     $('#modalClose').onclick = closeModal;
     $('#modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };
@@ -1400,6 +1473,7 @@
       else if (act === 'start') startParking(id);
       else if (act === 'editLot') openLotEditor(findLot(id));
       else if (act === 'editFare') openFareEditor(id);
+      else if (act === 'editCard') openCardEditor(id);
       else if (act === 'resetLot') {
         ST.overrides.clear(id);
         loadLots(); renderDetail(id); renderLots();
