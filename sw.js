@@ -11,7 +11,7 @@
  * 不需要手動改。版本一變，使用者手機裡的舊資料就會自動換成新的。
  */
 
-const VERSION = '202612311200';
+const VERSION = '202701011300';
 const CACHE = `tpe-parking-${VERSION}`;
 
 const ASSETS = [

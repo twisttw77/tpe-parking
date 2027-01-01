@@ -14,6 +14,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TPE Parking">
 
+<script>
+/* 先套用深淺色設定，避免畫面閃一下 */
+try{var t=(JSON.parse(localStorage.getItem('tpe-parking:settings'))||{}).theme;if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}
+</script>
 <link rel="stylesheet" href="app/css/style.css">
 </head>
 <body>
@@ -91,6 +95,16 @@
     <g id="i-chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <path d="M9 5l7 7-7 7"/>
     </g>
+    <g id="i-sliders" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>
+    </g>
+    <g id="i-moon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+    </g>
+    <g id="i-sun" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>
+    </g>
     <g id="i-more" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 5.5v.01M12 12v.01M12 18.5v.01"/>
     </g>
@@ -108,6 +122,12 @@
     <img src="icon.png" alt="" class="logo" id="logo">
     <h1 id="appTitle">TPE Parking</h1>
 
+    <button class="icon-btn" id="btnSettings" aria-label="設定">
+      <svg class="ic" viewBox="0 0 24 24"><use href="#i-sliders"/></svg>
+    </button>
+    <button class="icon-btn" id="btnTheme" aria-label="切換深色／淺色模式">
+      <svg class="ic" viewBox="0 0 24 24" id="themeIco"><use href="#i-moon"/></svg>
+    </button>
     <!-- 新增停車場：計劃書確認放在停車場分頁的右上角 -->
     <button class="icon-btn primary" id="btnAdd" aria-label="手動新增停車場">
       <svg class="ic" viewBox="0 0 24 24"><use href="#i-plus"/></svg>
@@ -147,9 +167,6 @@
         <svg class="ic ic-sm" viewBox="0 0 24 24"><use href="#i-star"/></svg>我的最愛
       </button>
       <button class="chip" data-filter="card" aria-pressed="false">信用卡優惠</button>
-      <button class="chip" data-filter="toilet" aria-pressed="false">有廁所</button>
-      <button class="chip" data-filter="open" aria-pressed="false">現在有營業</button>
-      <button class="chip" data-filter="sure" aria-pressed="false">費率明確</button>
     </div>
 
     <p class="result-count" id="count"></p>
@@ -183,6 +200,25 @@
       </div>
     </div>
     <div id="history"></div>
+  </section>
+
+  <!-- ============================================================
+       設定（從標題列右上角進入，不是分頁）
+       ============================================================ -->
+  <section class="page" id="page-settings" role="region" aria-label="設定">
+    <div class="page-head"><h2>設定</h2></div>
+    <div class="card pad">
+      <label class="switch" style="padding-top:0">
+        <span>開啟 App 時自動定位
+          <br><span class="hint" style="margin:0;font-size:.8125rem;color:var(--text-3)">自動依距離排序，第一次會詢問定位權限</span></span>
+        <input type="checkbox" id="setAutoLoc"><i class="track"></i>
+      </label>
+      <label class="switch" style="padding-bottom:0">
+        <span>深色模式</span>
+        <input type="checkbox" id="setDark"><i class="track"></i>
+      </label>
+    </div>
+    <p class="hint" id="setLocNote" hidden>無法取得定位：請到 iPhone「設定 → 隱私權與安全性 → 定位服務」允許 Safari 使用位置。</p>
   </section>
 
 </main>
