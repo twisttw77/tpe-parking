@@ -335,29 +335,13 @@
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
           [lot.city, lot.district, lot.address, lot.name].filter(Boolean).join(' '))}`;
 
+    const infoOpen = state.detailOpenId === id && !!$('#detail details.fold[open]');
+    state.detailOpenId = id;
+
     $('#detail').innerHTML = `
       <div class="detail-head">
         <h2>${esc(lot.name)}</h2>
         ${lot.operator ? `<div class="op">經營：${esc(lot.operator)}</div>` : ''}
-      </div>
-
-      <div class="card">
-        ${row('地址', esc(lot.address))}
-        ${row('行政區', esc([lot.city, lot.district].filter(Boolean).join(' ')))}
-        ${row('營業時間', lot.serviceTime
-            ? esc(lot.serviceTime) + (open === true ? ' <span class="tag ok">營業中</span>'
-              : open === false ? ' <span class="tag">目前休息</span>' : '')
-            : null)}
-        ${row('汽車位', lot.totalCar ? `${lot.totalCar} 格` : null)}
-        ${row('電話', lot.tel ? `<a href="tel:${esc(lot.tel)}">${esc(lot.tel)}</a>` : null)}
-        ${row('停車場類型', esc(lot.category))}
-        ${row('附設廁所', lot.toilet
-            ? `<span class="tag">${icon('toilet', 'ic ic-sm')}有</span>`
-            : blank)}
-        <p class="disclaimer" style="padding:0 0 12px">
-          ${icon('info', 'ic ic-sm')} 廁所是政府開放資料沒有提供的，
-          去過之後可以按下面的「修改資訊」自己補上，App 會永久記住。
-        </p>
       </div>
 
       <div class="card">
@@ -386,6 +370,26 @@
         </div>
       </div>
 
+      <label class="card wc-row">
+        <span class="wc-txt"><span class="wc-title">廁所</span>
+          <span class="wc-sub">${lot.toilet ? '已標註：此停車場有廁所' : '點右邊的方框，標註此停車場有廁所'}</span></span>
+        <input type="checkbox" id="wcChk" data-id="${esc(id)}" ${lot.toilet ? 'checked' : ''}><span class="box"></span>
+      </label>
+
+      <details class="card fold" ${infoOpen ? 'open' : ''}>
+        <summary><span class="fold-title">場站資訊</span><span class="fold-hint">地址、時間、車位</span><span class="fold-chev">${icon('chev')}</span></summary>
+        ${row('地址', esc(lot.address))}
+        ${row('行政區', esc([lot.city, lot.district].filter(Boolean).join(' ')))}
+        ${row('營業時間', lot.serviceTime
+            ? esc(lot.serviceTime) + (open === true ? ' <span class="tag ok">營業中</span>'
+              : open === false ? ' <span class="tag">目前休息</span>' : '')
+            : null)}
+        ${row('汽車位', lot.totalCar ? `${lot.totalCar} 格` : null)}
+        ${row('電話', lot.tel ? `<a href="tel:${esc(lot.tel)}">${esc(lot.tel)}</a>` : null)}
+        ${row('停車場類型', esc(lot.category))}
+      </details>
+
+
       <div class="card pad">
         <div class="field" style="margin:0">
           <label for="note">個人備註</label>
@@ -409,6 +413,16 @@
         <button class="btn primary grow2" data-act="start" data-id="${esc(id)}">開始停車</button>
       </div>
     `;
+
+    $('#wcChk').onchange = (e) => {
+      const v = e.target.checked;
+      if (lot.isCustom) ST.custom.update(id, { toilet: v });
+      else ST.overrides.set(id, { toilet: v });
+      loadLots();
+      renderLots();
+      renderDetail(id);
+      toast(v ? '已標註有廁所' : '已取消廁所標註');
+    };
 
     $('#saveNote').onclick = () => {
       ST.notes.set(id, $('#note').value);
@@ -508,7 +522,9 @@
         </p>
       </div>
 
-      <button class="btn danger block" id="stop" style="margin-bottom:20px">結束停車並記錄</button>
+      <div class="cta-bar">
+        <button class="btn danger grow" id="stop">結束停車並記錄</button>
+      </div>
     `;
 
     /** 目前這次停車套用的折抵分鐘數 */
@@ -1320,6 +1336,30 @@
     $('#abFee').textContent = r.amount == null ? '費率未設定' : `$${r.amount}`;
   }
 
+  // ============================================================
+  // 設定：深淺色、自動定位
+  // ============================================================
+  function effectiveTheme() {
+    const t = document.documentElement.getAttribute('data-theme');
+    if (t) return t;
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function paintTheme() {
+    const dark = effectiveTheme() === 'dark';
+    $('#themeIco').innerHTML = `<use href="#i-${dark ? 'sun' : 'moon'}"/>`;
+    $('#btnTheme').setAttribute('aria-label', dark ? '切換成淺色模式' : '切換成深色模式');
+    const sw = $('#setDark');
+    if (sw) sw.checked = dark;
+  }
+
+  function toggleTheme() {
+    const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    ST.settings.set('theme', next);
+    paintTheme();
+  }
+
   function go(tab) {
     state.tab = tab;
     $$('.page').forEach((p) => p.classList.remove('active'));
@@ -1330,10 +1370,14 @@
 
     // 詳情頁：左邊換成「返回」，圖示收起來不跟它擠
     const isDetail = tab === 'detail';
-    $('#btnBack').hidden = !isDetail;
-    $('#logo').hidden = isDetail;
+    const isSettings = tab === 'settings';
+    if (!isDetail) state.detailOpenId = null;
+    if (['lots', 'timer', 'history'].includes(tab)) state.lastMain = tab;
+    $('#btnBack').hidden = !(isDetail || isSettings);
+    $('#logo').hidden = isDetail || isSettings;
     $('#btnAdd').hidden = tab !== 'lots';
-    $('#appTitle').textContent = isDetail ? '停車場詳情' : 'TPE Parking';
+    $('#btnSettings').hidden = isSettings;
+    $('#appTitle').textContent = isDetail ? '停車場詳情' : isSettings ? '設定' : 'TPE Parking';
 
     if (tab === 'timer') renderTimer(); else clearInterval(tick);
     if (tab === 'history') renderHistory();
@@ -1345,9 +1389,10 @@
   // ============================================================
   // 定位
   // ============================================================
-  function locateMe() {
+  function locateMe(auto) {
     const btn = $('#fNear');
     if (state.nearMe) {   // 再按一次取消
+      if (auto === true) return;
       state.nearMe = false;
       btn.setAttribute('aria-pressed', 'false');
       state.lots.forEach((l) => delete l._d);
@@ -1370,9 +1415,11 @@
         btn.setAttribute('aria-pressed', 'true');
         renderLots();
         toast('已依距離重新排序');
+        $('#setLocNote').hidden = true;
       },
       (err) => {
         btn.disabled = false;
+        $('#setLocNote').hidden = false;
         toast(err.code === 1
           ? '你拒絕了定位權限，所以無法依距離排序'
           : '抓不到目前位置，請確認定位功能已開啟');
@@ -1387,7 +1434,9 @@
   function bindEvents() {
     // 分頁
     $$('.tabbar button').forEach((b) => (b.onclick = () => go(b.dataset.tab)));
-    $('#btnBack').onclick = () => go('lots');
+    $('#btnBack').onclick = () => go(state.tab === 'settings' ? (state.lastMain || 'lots') : 'lots');
+    $('#btnSettings').onclick = () => go('settings');
+    $('#btnTheme').onclick = toggleTheme;
     $('#activeBar').onclick = () => go('timer');
     setInterval(tickBar, 1000);
     $('#btnAdd').onclick = () => openLotEditor(null);
@@ -1429,7 +1478,7 @@
         renderLots();
       };
     });
-    $('#fNear').onclick = locateMe;
+    $('#fNear').onclick = () => locateMe();
 
     // 回到最上方：滑過一個螢幕高度才出現，免得一直擋在那裡
     const toTop = $('#toTop');
@@ -1528,6 +1577,18 @@
     loadLots();
     bindEvents();
     renderLots();
+
+    // 設定頁
+    paintTheme();
+    $('#setDark').onchange = toggleTheme;
+    const autoSw = $('#setAutoLoc');
+    autoSw.checked = !!ST.settings.get('autoLoc', false);
+    autoSw.onchange = () => {
+      ST.settings.set('autoLoc', autoSw.checked);
+      if (autoSw.checked) locateMe(true);
+      else toast('已關閉自動定位');
+    };
+    if (autoSw.checked) locateMe(true);
 
     // 打開 App 時如果有進行中的停車，直接跳到計時中
     if (ST.active.get()) {
