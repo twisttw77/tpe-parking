@@ -723,3 +723,42 @@ input:checked + .track::after { transform: translateX(19px); }
 .active-bar .ic { width: 18px; height: 18px; opacity: .85; flex: none; }
 body.has-bar main { padding-bottom: 84px; }
 @media (prefers-reduced-motion: reduce) { .ab-dot { animation: none; } }
+
+
+/* ---------- 詳情頁：廁所勾選列 ---------- */
+.wc-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 15px; min-height: 62px; cursor: pointer;
+  border: 1.5px solid transparent;
+}
+.wc-row .wc-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wc-row .wc-title { font-size: .9375rem; font-weight: 700; }
+.wc-row .wc-sub { font-size: .8125rem; color: var(--text-3); }
+.wc-row input { position: absolute; opacity: 0; pointer-events: none; }
+.wc-row .box {
+  flex: none; width: 28px; height: 28px; border-radius: 8px;
+  border: 2px solid var(--text-3); background: var(--surface);
+  display: grid; place-items: center; transition: background .15s, border-color .15s;
+}
+.wc-row input:checked + .box { background: var(--ok); border-color: var(--ok); }
+.wc-row input:checked + .box::after {
+  content: ""; width: 13px; height: 7px;
+  border-left: 3px solid #fff; border-bottom: 3px solid #fff;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+.wc-row:has(input:checked) { border-color: var(--ok); }
+.wc-row:has(input:checked) .wc-sub { color: var(--ok); font-weight: 600; }
+.wc-row:has(input:focus-visible) .box { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ---------- 詳情頁：可收合的場站資訊 ---------- */
+details.fold { padding: 0 15px; }
+details.fold > summary {
+  list-style: none; display: flex; align-items: center; gap: 10px;
+  min-height: 54px; cursor: pointer;
+}
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold .fold-title { font-size: .9375rem; font-weight: 650; }
+details.fold .fold-hint { flex: 1; font-size: .8125rem; color: var(--text-3); }
+details.fold .fold-chev .ic { width: 18px; height: 18px; color: var(--text-3); transition: transform .2s; }
+details.fold[open] .fold-chev .ic { transform: rotate(90deg); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
